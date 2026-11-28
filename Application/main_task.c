@@ -1,4 +1,3 @@
-#include "main_task.h"
 #include "position_task.h"
 #include "cmsis_os2.h"
 #include "gm65.h"

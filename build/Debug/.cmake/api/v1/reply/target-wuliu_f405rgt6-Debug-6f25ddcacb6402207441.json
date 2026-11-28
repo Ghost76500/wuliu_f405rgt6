@@ -216,9 +216,7 @@
 				46,
 				47,
 				48,
-				49,
-				50,
-				51
+				49
 			]
 		},
 		{
@@ -313,11 +311,11 @@
 	[
 		{
 			"backtrace" : 5,
-			"id" : "STM32_Drivers::@768a070a0fe75716b479"
+			"id" : "FreeRTOS::@768a070a0fe75716b479"
 		},
 		{
 			"backtrace" : 5,
-			"id" : "FreeRTOS::@768a070a0fe75716b479"
+			"id" : "STM32_Drivers::@768a070a0fe75716b479"
 		}
 	],
 	"id" : "wuliu_f405rgt6::@6890427a1f51a3e7e1df",
@@ -422,9 +420,7 @@
 				46,
 				47,
 				48,
-				49,
-				50,
-				51
+				49
 			]
 		},
 		{
@@ -438,13 +434,15 @@
 			"name" : "Header Files",
 			"sourceIndexes" : 
 			[
-				52
+				50
 			]
 		},
 		{
 			"name" : "Object Libraries",
 			"sourceIndexes" : 
 			[
+				51,
+				52,
 				53,
 				54,
 				55,
@@ -472,9 +470,7 @@
 				77,
 				78,
 				79,
-				80,
-				81,
-				82
+				80
 			]
 		}
 	],
@@ -621,12 +617,6 @@
 		{
 			"backtrace" : 8,
 			"compileGroupIndex" : 0,
-			"path" : "Application/UART_receive.c",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 8,
-			"compileGroupIndex" : 0,
 			"path" : "Application/chassis_task.c",
 			"sourceGroupIndex" : 0
 		},
@@ -682,12 +672,6 @@
 			"backtrace" : 8,
 			"compileGroupIndex" : 0,
 			"path" : "Application/test_radar_task.c",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 8,
-			"compileGroupIndex" : 0,
-			"path" : "Application/test_task.c",
 			"sourceGroupIndex" : 0
 		},
 		{
