@@ -48,7 +48,8 @@ void grab_three_ground_materials(uint8_t color, uint8_t first);
 
 void main_task(void *argument)
 {
-    bsp_test_angle_set(500);
+    //bsp_gimbal_angle_set(GIMBAL_INIT_ANGLE);
+    //bsp_test_angle_set(500);
 
     osDelay(3000); // 任务启动延时，等待系统稳定，硬件复位
     can_chassis_ready_mode(); // 失能底盘can步进电机驱动板，调整位置
@@ -72,7 +73,7 @@ void main_task(void *argument)
     uint8_t tmp[7] = {50,49,51,0,51,50,49}; // 50为绿色，49为红色，51为蓝色
     //memcpy(color_task, tmp, sizeof(tmp));
     //color_materials_calibration(51, 0);
-    
+    //chassis_set_world_target_yaw(0.0f, 0.1f, 0.0f);
 
     while (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_9) == GPIO_PIN_SET) // 等待按下开始按键
     {

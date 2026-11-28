@@ -17,7 +17,6 @@
 
 #include "chassis_task.h"
 #include "CAN_receive.h"
-#include "dc_motor.h"
 #include "X_V2.h"
 #include <math.h>
 #include "arm_math.h"
@@ -203,8 +202,6 @@ void chassis_task(void *argument)
   
     PreviousWakeTime += CHASSIS_CONTROL_TIME_MS; 
     osDelayUntil(PreviousWakeTime);
-
-    //osDelay(CHASSIS_CONTROL_TIME_MS); // 40ms周期
   }
 }
 
@@ -227,7 +224,6 @@ static void chassis_init(chassis_move_t *chassis_move_init)
   uint8_t i;
 
   // 底盘开机状态为原始模式
-  //chassis_move_init->chassis_mode = CHASSIS_VECTOR_RAW;
   chassis_move_init->chassis_mode = CHASSIS_VECTOR_NO_FOLLOW_YAW; // 默认航向保持模式
   
   // 获取陀螺仪姿态角指针, 使用来自 CAN 的外部陀螺仪数据
@@ -236,7 +232,6 @@ static void chassis_init(chassis_move_t *chassis_move_init)
   // 获取底盘电机数据指针，并初始化pid
   for (i = 0; i < 4; i++)
   {
-    //chassis_move_init->motor_chassis[i].chassis_motor_measure = get_chassis_motor_measure_point(i);
     PID_init(&chassis_move_init->motor_speed_pid[i], PID_POSITION, motor_speed_pid, JGB37_MOTOR_SPEED_PID_MAX_OUT, JGB37_MOTOR_SPEED_PID_MAX_IOUT);
   }
   // 初始化角度pid
@@ -305,9 +300,6 @@ static void chassis_set_control(chassis_move_t *chassis_move_control) // 2
   if (g_chassis_world_frame_enable)
   {
     // 世界系(x,y) -> 车体系(vx,vy)：先把(x,y)转为(vx,vy)，再做旋转变换
-    // (vx,vy) = (y,x)
-    // vx_body =  vx_world * cos(yaw) + vy_world * sin(yaw)
-    // vy_body = -vx_world * sin(yaw) + vy_world * cos(yaw)
     fp32 yaw = chassis_move_control->chassis_yaw;
     fp32 cos_yaw = cosf(yaw);
     fp32 sin_yaw = sinf(yaw);
@@ -376,10 +368,6 @@ static void chassis_vector_to_mecanum_wheel_speed(const fp32 vx_set, const fp32 
   // 数组中四个轮子按顺序分别为左前、右前、左后、右后
   vx_set_tem = vx_set;
   vy_set_tem = vy_set;
-  //   FL = vx - vy - L*wz
-  //   FR = vx + vy - L*wz
-  //   RL = vx + vy + L*wz
-  //   RR = vx - vy + L*wz
   wheel_speed[0] =  vx_set_tem - vy_set_tem - MOTOR_DISTANCE_TO_CENTER * wz_set;   // FL
   wheel_speed[1] =  vx_set_tem + vy_set_tem + MOTOR_DISTANCE_TO_CENTER * wz_set;   // FR
   wheel_speed[2] = -(vx_set_tem + vy_set_tem - MOTOR_DISTANCE_TO_CENTER * wz_set); // RL (pre-flip)

@@ -73,14 +73,14 @@ osThreadId_t MAIN_TASKHandle;
 const osThreadAttr_t MAIN_TASK_attributes = {
   .name = "MAIN_TASK",
   .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityBelowNormal,
+  .priority = (osPriority_t) osPriorityBelowNormal3,
 };
 /* Definitions for UART_RX_TASK */
 osThreadId_t UART_RX_TASKHandle;
 const osThreadAttr_t UART_RX_TASK_attributes = {
   .name = "UART_RX_TASK",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityBelowNormal2,
+  .priority = (osPriority_t) osPriorityBelowNormal4,
 };
 /* Definitions for MUSIC_TASK */
 osThreadId_t MUSIC_TASKHandle;
@@ -108,14 +108,14 @@ osThreadId_t RADAR_TASKHandle;
 const osThreadAttr_t RADAR_TASK_attributes = {
   .name = "RADAR_TASK",
   .stack_size = 2048 * 4,
-  .priority = (osPriority_t) osPriorityBelowNormal3,
+  .priority = (osPriority_t) osPriorityBelowNormal2,
 };
 /* Definitions for TEST_RADAR_TASK */
 osThreadId_t TEST_RADAR_TASKHandle;
 const osThreadAttr_t TEST_RADAR_TASK_attributes = {
   .name = "TEST_RADAR_TASK",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityLow1,
 };
 /* Definitions for KeyQueue */
 osMessageQueueId_t KeyQueueHandle;

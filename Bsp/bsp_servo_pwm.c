@@ -11,9 +11,26 @@ void bsp_servo_pwm_init(void)
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
     HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
+    HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
 }
 
-void bsp_test_angle_set(uint16_t duty)
+/**
+ * @brief 设置转盘舵机角度
+ * @param duty 占空比，范围500-2500，对应0-180度
+ */
+void bsp_turntable_angle_set(uint16_t duty)
+{
+    if (duty < 500) duty = 500;
+    if (duty > 2500) duty = 2500;
+
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, duty);
+}
+
+/**
+ * @brief 设置雷达舵机角度
+ * @param duty 占空比，范围500-2500，对应0-180度
+ */
+void bsp_radar_angle_set(uint16_t duty)
 {
     if (duty < 500) duty = 500;
     if (duty > 2500) duty = 2500;

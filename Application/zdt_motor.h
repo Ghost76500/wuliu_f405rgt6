@@ -11,6 +11,8 @@
 
 
 extern void zdt_motor_test(void);
+extern void Motor_28_MoveTo(int32_t target_pulse);
+extern void Motor_35_MoveTo(int32_t target_pulse);
 extern void Motor_35_Move(uint8_t dir, fp32 clk);
 extern void Motor_28_Move(uint8_t dir, fp32 clk);
 

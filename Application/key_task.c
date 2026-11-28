@@ -44,7 +44,7 @@ void key_task(void *argument) {
             //bsp_gimbal_angle_set(500); // 设置云台角度为初始角度
             //osDelay(2000); // 延时200ms，等待云台动作完成
             //bsp_gimbal_angle_set(2500);
-            bsp_test_angle_set(650); // 设置测试舵机到初始位置
+            //bsp_test_angle_set(650); // 设置测试舵机到初始位置
             
             
         }
