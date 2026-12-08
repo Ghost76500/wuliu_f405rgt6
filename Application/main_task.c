@@ -71,8 +71,11 @@ void main_task(void *argument)
     
     uint8_t tmp[7] = {50,49,51,0,51,50,49}; // 50为绿色，49为红色，51为蓝色
     //memcpy(color_task, tmp, sizeof(tmp));
-    //color_materials_calibration(51, 0);
-    //chassis_set_world_target_yaw(0.0f, 0.1f, 0.0f);
+    //bsp_radar_angle_set(2500); // 设置雷达舵机到中间位置
+    //osDelay(2500); // 等待雷达舵机到位
+    //bsp_radar_angle_set(500);
+
+    while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){osDelay(10);}
 
     while (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_9) == GPIO_PIN_SET) // 等待按下开始按键
     {

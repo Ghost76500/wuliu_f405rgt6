@@ -12,7 +12,7 @@ static uint8_t rx_byte = 0;          // 每次中断接收1字节
 static volatile uint8_t rx_index = 0;         // 记录已接收字节数
 static volatile uint8_t data_ready = 0;       // 数据包完成标志
 
-uint8_t color_task[7]={0};
+uint8_t color_task[15]={0};
 
 void uart_init_it(UART_HandleTypeDef *huart)
 {
@@ -32,7 +32,7 @@ void data_receive(UART_HandleTypeDef *huart) // 传入uart句柄
     {
       data_ready = 1;  // 标记数据完整，由主循环处理
       // 拷贝数据到color_task数组
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 15; i++)
         {
             color_task[i] = rx_data[i];
         }

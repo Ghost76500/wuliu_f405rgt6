@@ -283,23 +283,41 @@ static void chassis_feedback_update(chassis_move_t *chassis_move_update) // 1
   chassis_move_update->chassis_yaw = rad_format(*(chassis_move_update->chassis_INS_angle));
 }
 
+static int16_t chassis_speed_ms_to_rpm(fp32 speed_ms)
+{
+  fp32 rpm = speed_ms / (fp32)RPM_TO_SPEED_MS;
+  return (int16_t)((rpm >= 0.0f) ? (rpm + 0.5f) : (rpm - 0.5f));
+}
+
 static void chassis_set_control(chassis_move_t *chassis_move_control) // 2
 {
+  static uint8_t last_world_frame_enable = 0U;
 
   if (chassis_move_control == NULL)
   {
     return;
   }
-  // 外部输入：采用(x, y)机体系速度指令（单位 m/s）
+  // 外部输入：采用(x, y)速度指令（单位 m/s）
   // 约定：x 正方向=向左，y 正方向=向前
   // 内部麦轮解算仍使用(vx, vy)：vx=向前，vy=向左
   fp32 vx_set, vy_set;
   fp32 wz_set = g_chassis_cmd_wz;
+  uint8_t world_frame_enable = g_chassis_world_frame_enable;
+
+  if (world_frame_enable != last_world_frame_enable)
+  {
+    chassis_move_control->chassis_cmd_slow_set_vx.input = 0.0f;
+    chassis_move_control->chassis_cmd_slow_set_vx.out = 0.0f;
+    chassis_move_control->chassis_cmd_slow_set_vy.input = 0.0f;
+    chassis_move_control->chassis_cmd_slow_set_vy.out = 0.0f;
+    last_world_frame_enable = world_frame_enable;
+  }
 
   // 世界系/车体系速度选择
-  if (g_chassis_world_frame_enable)
+  if (world_frame_enable)
   {
-    // 世界系(x,y) -> 车体系(vx,vy)：先把(x,y)转为(vx,vy)，再做旋转变换
+    // 先在世界系做一阶低通，再按当前航向角旋转变换到车体系(vx,vy)，
+    // 避免旋转过程中车体系滤波滞后引起的轴间耦合偏移
     fp32 yaw = chassis_move_control->chassis_yaw;
     fp32 cos_yaw = cosf(yaw);
     fp32 sin_yaw = sinf(yaw);
@@ -310,16 +328,21 @@ static void chassis_set_control(chassis_move_t *chassis_move_control) // 2
     x_world *= CHASSIS_VX_SIGN;
     y_world *= CHASSIS_VY_SIGN;
 
-    // 转成(vx,vy)：vx=向前，vy=向左
+    // 转成世界系(vx,vy)：vx=向前，vy=向左
     fp32 vx_world = y_world;
     fp32 vy_world = x_world;
+
+    first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vx, vx_world);
+    first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vy, vy_world);
+    vx_world = chassis_move_control->chassis_cmd_slow_set_vx.out;
+    vy_world = chassis_move_control->chassis_cmd_slow_set_vy.out;
 
     vx_set =  vx_world * cos_yaw + vy_world * sin_yaw;
     vy_set = -vx_world * sin_yaw + vy_world * cos_yaw;
   }
   else
   {
-    // 车体系(x,y)速度，先做方向修正，再转成(vx,vy)
+    // 车体系(x,y)速度，先做方向修正，再转成(vx,vy)并低通
     fp32 x_body = g_chassis_cmd_vx;
     fp32 y_body = g_chassis_cmd_vy;
 
@@ -328,15 +351,11 @@ static void chassis_set_control(chassis_move_t *chassis_move_control) // 2
     y_body *= CHASSIS_VY_SIGN;
 
     // (vx,vy) = (y,x)
-    vx_set = y_body;
-    vy_set = x_body;
+    first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vx, y_body);
+    first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vy, x_body);
+    vx_set = chassis_move_control->chassis_cmd_slow_set_vx.out;
+    vy_set = chassis_move_control->chassis_cmd_slow_set_vy.out;
   }
-
-  // vx/vy 进行一阶低通，减缓设定突变
-  first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vx, vx_set);
-  first_order_filter_cali(&chassis_move_control->chassis_cmd_slow_set_vy, vy_set);
-  vx_set = chassis_move_control->chassis_cmd_slow_set_vx.out;
-  vy_set = chassis_move_control->chassis_cmd_slow_set_vy.out;
 
   chassis_move_control->vx_set = fp32_constrain(vx_set, chassis_move_control->vx_min_speed, chassis_move_control->vx_max_speed);
   chassis_move_control->vy_set = fp32_constrain(vy_set, chassis_move_control->vy_min_speed, chassis_move_control->vy_max_speed);
@@ -441,11 +460,11 @@ static void chassis_execute_wheel_speeds(fp32 w1_speed_ms, fp32 w2_speed_ms, fp3
 {
     int16_t motor_target_rpm[4] = {0};
 
-    // 物理量转换：速度(m/s) / 转换系数 = 电机转速(RPM)
-    motor_target_rpm[0] = (int16_t)(w1_speed_ms / RPM_TO_SPEED_MS);
-    motor_target_rpm[1] = (int16_t)(w2_speed_ms / RPM_TO_SPEED_MS);
-    motor_target_rpm[2] = (int16_t)(w3_speed_ms / RPM_TO_SPEED_MS);
-    motor_target_rpm[3] = (int16_t)(w4_speed_ms / RPM_TO_SPEED_MS);
+    // 物理量转换：速度(m/s) / 转换系数 = 电机转速(RPM)，四舍五入减少低速截断死区
+    motor_target_rpm[0] = chassis_speed_ms_to_rpm(w1_speed_ms);
+    motor_target_rpm[1] = chassis_speed_ms_to_rpm(w2_speed_ms);
+    motor_target_rpm[2] = chassis_speed_ms_to_rpm(w3_speed_ms);
+    motor_target_rpm[3] = chassis_speed_ms_to_rpm(w4_speed_ms);
 
     // 调用底层 CAN 接口发送数据
     can_send_chassis_speed(motor_target_rpm[0], 

@@ -23,7 +23,7 @@ void bsp_turntable_angle_set(uint16_t duty)
     if (duty < 500) duty = 500;
     if (duty > 2500) duty = 2500;
 
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, duty);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, duty);
 }
 
 /**
@@ -35,7 +35,7 @@ void bsp_radar_angle_set(uint16_t duty)
     if (duty < 500) duty = 500;
     if (duty > 2500) duty = 2500;
 
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_2, duty);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, duty);
 }
 
 

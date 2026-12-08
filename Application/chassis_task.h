@@ -45,7 +45,7 @@
 #define RPM_TO_SPEED_MS 0.0040317 // 轮子直径77mm
 
 // 电机到底盘中心的距离，单位米
-#define MOTOR_DISTANCE_TO_CENTER 0.13862f // 138.62697mm
+#define MOTOR_DISTANCE_TO_CENTER 0.2069f // 107.3mm + 99.6mm = 206.9mm
 // 单个底盘电机最大速度
 #define MAX_WHEEL_SPEED 1.5f
 // 底盘运动过程最大前进速度
@@ -93,7 +93,7 @@
 #define JGB37_MOTOR_SPEED_PID_MAX_OUT 100.0f // 
 #define JGB37_MOTOR_SPEED_PID_MAX_IOUT 120.0f // 
 // 底盘旋转跟随PID
-#define CHASSIS_FOLLOW_GIMBAL_PID_KP 5.0f
+#define CHASSIS_FOLLOW_GIMBAL_PID_KP 3.3f
 #define CHASSIS_FOLLOW_GIMBAL_PID_KI 0.0f
 #define CHASSIS_FOLLOW_GIMBAL_PID_KD 0.18f
 #define CHASSIS_FOLLOW_GIMBAL_PID_MAX_OUT 2.4f

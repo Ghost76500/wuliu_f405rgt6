@@ -180,7 +180,7 @@ void can_send_chassis_speed(int16_t motor1, int16_t motor2, int16_t motor3, int1
         uint8_t dir = (target_rpm < 0) ? 1U : 0U;
         fp32 vel_rpm_abs = (target_rpm < 0) ? (fp32)(-target_rpm) : (fp32)target_rpm;
 
-        X_V2_Vel_Control((uint8_t)(i + 1U), dir, 255U, vel_rpm_abs, true);
+        X_V2_Vel_Control((uint8_t)(i + 1U), dir, 400U, vel_rpm_abs, true);
         osDelay(1); // 让后两个电机也能收到数据
         //delay_us(500); // 给 CAN 总线一点时间处理发送，避免过快调用导致的拥堵
     }
