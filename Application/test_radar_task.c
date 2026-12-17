@@ -4,6 +4,11 @@
 /* ============================== 测试参数 ============================== */
 
 /*
+ * 1=启用独立测试任务，0=正式模式（退出测试任务，避免与 path_planning 争抢 RadarBridge 队列）。
+ */
+#define RADAR_ENABLE_TEST_TASK  0U
+
+/*
  * 首版只验证连接、区域确认和保存状态读取，不自动启动扫描、校准或路径规划。
  * 必须与雷达实际工作区域一致；不能因为初次接线方便而默认修改为其他区域。
  */
@@ -242,6 +247,10 @@ void test_radar_task(void *argument)
 {
     static RadarReply reply;
     (void)argument;
+
+#if (RADAR_ENABLE_TEST_TASK == 0U)
+    osThreadExit();
+#endif
 
     RadarTest_SetPhase(TEST_RADAR_WAIT_CONNECTION);
 

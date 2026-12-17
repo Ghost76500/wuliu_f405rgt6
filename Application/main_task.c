@@ -13,6 +13,7 @@
 #include "tower.h"
 #include <string.h>
 #include "bsp_led.h"
+#include "path_planning.h"
 
 /*-----------------------------------变量定义---------------------------------------*/
 
@@ -43,6 +44,8 @@ static void show_task_code(void);
  */
 void grab_three_ground_materials(uint8_t color, uint8_t first);
 
+bool Radar_PrepareBeforeStart(uint8_t selected_zone);
+
 /*-----------------------------------函数实现-----------------------------------*/
 
 void main_task(void *argument)
@@ -50,11 +53,13 @@ void main_task(void *argument)
     //bsp_gimbal_angle_set(GIMBAL_INIT_ANGLE);
     //bsp_test_angle_set(500);
 
-    osDelay(3000); // 任务启动延时，等待系统稳定，硬件复位
+    osDelay(1000); // 任务启动延时，等待系统稳定，硬件复位
     can_chassis_ready_mode(); // 失能底盘can步进电机驱动板，调整位置
     bsp_gimbal_angle_set(GIMBAL_INIT_ANGLE); // 云台复位
     //bsp_gimbal_angle_set(GIMBAL_GREEN_ANGLE); // 云台转到绿色位置，准备放下夹爪，测试用
-    bsp_gripper_state_set(JIAZHUA_INIT); // 夹爪复位
+    //bsp_gripper_state_set(JIAZHUA_INIT); // 夹爪复位
+    bsp_radar_angle_set(600);
+    bsp_gripper_state_set(550);
     //bsp_gripper_state_set(JIAZHUA_DA_OPEN); // 夹爪完全张开，测试用
     uart_init_it(&huart5); // 初始化GM65串口中断接收
     visual_idle(); // 发送停止信息，告诉maixcam停止识别
@@ -74,9 +79,41 @@ void main_task(void *argument)
     //bsp_radar_angle_set(2500); // 设置雷达舵机到中间位置
     //osDelay(2500); // 等待雷达舵机到位
     //bsp_radar_angle_set(500);
+    
+    bsp_led_toggle(CORE_ONE);
+    //while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){ osDelay(20);}
+    bsp_led_toggle(CORE_ONE);
+    if (!Radar_PrepareBeforeStart(1U)) {
+        osDelay(10);/* 可用 RadarPath_GetLastError / RadarPath_GetLastPlanStatus 查看失败原因 */
+    }
+    radar_client_obstacle_result_t obs;
+    if (RadarPath_ScanOnce(0U, &obs) == RADAR_PATH_OK) {
+    /* 查看 obs.obstacle_count 以及每项 obs.obstacles[i]：
+     * - x_mm, y_mm       : 障碍物在雷达场地坐标系中的毫米坐标
+     * - grid_id          : 映射到的方格编号 (0~24，0xFF 表示在25格区域外)
+     * - frame_hits       : 14圈中命中圈数
+     * - confidence_percent: 置信度 (0~100)
+     * - point_count      : 聚类点数
+     */
+    }
+    /* 2. 设置拐角旋转策略（默认就是 RADAR_TURN_AFTER_FIRST_SEGMENT） */
+    RadarPath_SetTurnMode(RADAR_TURN_FRONT_BACK);
+    osDelay(1000); // 等待雷达路径规划稳定
+    bsp_led_toggle(CORE_ONE);
+    while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){ osDelay(20);}
+    bsp_led_toggle(CORE_ONE);
+    can_chassis_init();
+    Update_OPS(2.270, 0.132, 0.0);osDelay(200);
+    //RadarPathStatus_t go_ret = Chassis_GoTo_Pos(4U, 14U, QIANMIAN, 200U); // 启停区1(格4) -> 原料区(格14)
+    Chassis_GoTo_Pos(4U, 2U, YOUBIAN, 200U);
+    Chassis_GoTo_Pos(2U, 14U, QIANMIAN, 200U);
+    Chassis_GoTo_Pos(14U, 10U, HOUMIAN, 200U);
+    Chassis_GoTo_Pos(10U, 22U, ZUOBIAN, 200U);
+    Chassis_GoTo_Pos(22U, 14U, QIANMIAN, 200U);
+    Chassis_GoTo_Pos(14U, 4U, QIANMIAN, 200U);
+    Chassis_Go_Pos(2.270, 0.132, QIANMIAN, 200);
 
-    while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){osDelay(10);}
-
+    can_chassis_ready_mode();
     while (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_9) == GPIO_PIN_SET) // 等待按下开始按键
     {
         osDelay(50);
@@ -206,6 +243,74 @@ void main_task(void *argument)
 
         while(1){osDelay(100);}
     }
+}
+
+/* 示例：按键选中区号（1 或 2）后依次完成选区、校准、扫描、批量路径填表 */
+bool Radar_PrepareBeforeStart(uint8_t selected_zone)
+{
+    radar_client_calibration_t cal_info;
+    radar_client_grid_result_t grid_info;
+    uint8_t failed_idx = 0U;
+
+    /* 1. 选定出发区 (1 或 2) */
+    if (RadarPath_SelectZone(selected_zone, 0U) != RADAR_PATH_OK) {
+        return false;
+    }
+
+    /* 2. 两点校准（可选：如在专门的校准按键中单独调用 RadarPath_Calibrate） */
+    //if (RadarPath_Calibrate(0U, &cal_info) != RADAR_PATH_OK) {
+    //    return false;
+    //}
+    //while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){osDelay(20);bsp_led_toggle(CORE_ONE);}
+    /* 3. 方格扫描（更新场地障碍到雷达 Flash） */
+    RadarPathStatus_t grid_ret = RadarPath_GridScan(0U, &grid_info);
+    if (grid_ret != RADAR_PATH_OK) {
+        return false;
+    }
+
+    /* 4. 按选定出发区配置预设路径表并批量规划填入内存 */
+    static const RadarRoutePair_t zone1_routes[] = {
+        { 4U,  14U },
+        { 4U,  10U },
+        { 4U,  22U },
+        { 14U, 10U },
+        { 10U, 22U },
+        { 22U, 14U },
+        { 10U, 14U },
+        { 14U, 22U },
+        { 22U, 4U  },
+        { 10U, 4U  },
+        { 14U, 4U  }
+    };
+    static const RadarRoutePair_t zone2_routes[] = {
+        { 0U,  14U },
+        { 0U,  10U },
+        { 0U,  22U },
+        { 14U, 10U },
+        { 10U, 22U },
+        { 22U, 14U },
+        { 10U, 14U },
+        { 14U, 22U },
+        { 22U, 0U  },
+        { 10U, 0U  },
+        { 14U, 0U  }
+    };
+    const RadarRoutePair_t *zone_routes = (selected_zone == 1U) ? zone1_routes : zone2_routes;
+    uint8_t zone_route_count = (selected_zone == 1U)
+        ? (uint8_t)(sizeof(zone1_routes) / sizeof(zone1_routes[0]))
+        : (uint8_t)(sizeof(zone2_routes) / sizeof(zone2_routes[0]));
+
+    if (RadarPath_ConfigurePresetRoutes(zone_routes, zone_route_count) != RADAR_PATH_OK) {
+        return false;
+    }
+
+    RadarPathStatus_t plan_ret = RadarPath_PlanPresetRoutes(0U, &failed_idx);
+    if (plan_ret != RADAR_PATH_OK) {
+        /* failed_idx 指示哪一段预设路线规划失败，可通过 RadarPath_GetLastPlanStatus 查看原因 */
+        return false;
+    }
+
+    return true;
 }
 
 static void get_task_code(void)

@@ -40,13 +40,13 @@ static void oled_fill_slanted_box(int16_t x, int16_t y, uint8_t width, uint8_t h
 void output_task(void *argument)
 {
     osDelay(150);
-    // output_boot_animation();
+    //output_boot_animation();
 
     for (;;)
     {
         chassis_data_send(&huart2); // 传入UART2句柄，发送底盘数据到上位机
 
-//        output_draw_status_page();
+        //output_draw_status_page();
         osDelay(100);
     }
 }

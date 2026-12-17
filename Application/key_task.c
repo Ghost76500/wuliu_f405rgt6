@@ -21,13 +21,14 @@ void key_task(void *argument) {
             osDelay(200); 
             //Update_OPS(-1.960, 1.049, HOUMIAN);
             //shengjiang(0, 10000, 1);
+            /*
             Motor_35_MoveTo(2000);
             osDelay(1000);
             Motor_35_MoveTo(5000);
             osDelay(1000);
             Motor_35_MoveTo(10000);
             osDelay(1000);
-            Motor_35_MoveTo(0);
+            Motor_35_MoveTo(0);*/
         }
         osDelay(10); // 延时10毫秒
   }

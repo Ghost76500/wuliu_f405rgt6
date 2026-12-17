@@ -23,7 +23,7 @@
 
 
 /*夹爪指定状态宏定义*/
-#define JIAZHUA_ERROR 165
+#define JIAZHUA_ERROR 0
 #define JIAZHUA_INIT 660 - JIAZHUA_ERROR   // 夹爪初始状态占空比(未定义,随便填一个数字)
 #define JIAZHUA_CLOSE 660 - JIAZHUA_ERROR   // 夹爪闭合占空比(未定义,随便填一个数字)
 #define JIAZHUA_XIAO_OPEN 930 - JIAZHUA_ERROR   // 夹爪张开一点点占空比(未定义,随便填一个数字)
