@@ -37,6 +37,7 @@ void identify_materials(uint8_t num)
         case '1': case 1: cmd = 0x0A; break;
         case '2': case 2: cmd = 0x0B; break;
         case '3': case 3: cmd = 0x0C; break;
+        
         default: return; 
     }
     MaixCam_SendCommand(cmd);

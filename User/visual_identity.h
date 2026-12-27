@@ -2,7 +2,7 @@
 #define VISUAL_IDENTITY_H
 
 #include "struct_typedef.h"
-#include "main.h" // 确保包含了 HAL 库的头文件
+//#include "main.h"
 
 #define MAXICAM_UART_HANDLE huart1
 

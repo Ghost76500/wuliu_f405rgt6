@@ -27,8 +27,8 @@ void data_receive(UART_HandleTypeDef *huart) // 传入uart句柄
     rx_data[rx_index] = rx_byte;
     rx_index++;
     
-    // 检测 \r\n（数据包结束）
-    if (rx_index >= 2 && rx_data[rx_index-2] == '\r' && rx_data[rx_index-1] == '\n')
+    // 接收满任务码长度后完成
+    if (rx_index >= sizeof(color_task))
     {
       data_ready = 1;  // 标记数据完整，由主循环处理
       // 拷贝数据到color_task数组

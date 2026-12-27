@@ -59,8 +59,12 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define Key1_Pin GPIO_PIN_2
 #define Key1_GPIO_Port GPIOC
-#define START_Pin GPIO_PIN_9
-#define START_GPIO_Port GPIOC
+#define key3_Pin GPIO_PIN_8
+#define key3_GPIO_Port GPIOC
+#define Key4_Pin GPIO_PIN_9
+#define Key4_GPIO_Port GPIOC
+#define Key2_Pin GPIO_PIN_8
+#define Key2_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

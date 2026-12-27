@@ -40,14 +40,14 @@ static void oled_fill_slanted_box(int16_t x, int16_t y, uint8_t width, uint8_t h
 void output_task(void *argument)
 {
     osDelay(150);
-    //output_boot_animation();
+    output_boot_animation();
 
     for (;;)
     {
         chassis_data_send(&huart2); // 传入UART2句柄，发送底盘数据到上位机
 
-        //output_draw_status_page();
-        osDelay(100);
+        output_draw_status_page();
+        osDelay(20);
     }
 }
 
@@ -136,10 +136,10 @@ static void output_draw_status_page(void)
 static void output_draw_task_code_line(void)
 {
     static char task_text[] = "TASK:";
-    char task_code[8];
+    char task_code[16];
     uint8_t index;
 
-    for (index = 0U; index < 7U; index++)
+    for (index = 0U; index < 15U; index++)
     {
         if (color_task[index] == 0U)
         {
@@ -158,7 +158,7 @@ static void output_draw_task_code_line(void)
             task_code[index] = '+';
         }
     }
-    task_code[7] = '\0';
+    task_code[15] = '\0';
 
     OLED_ShowString(0, 40, task_text, OLED_6X8);
     OLED_ShowString(36, 40, task_code, OLED_6X8);
@@ -281,8 +281,8 @@ static void chassis_data_send(UART_HandleTypeDef *huart)
     float wz = (float)chassis->wz;
 
     int len = snprintf(msg, sizeof(msg),
-                       "Data:%.3f,%.3f,%.3f\r\n",
-                       pos_x, pos_y, yaw);
+                       "Data:%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
+                       pos_x, pos_y, yaw, vx, vy, wz);
                        
     if (len > 0)
     {

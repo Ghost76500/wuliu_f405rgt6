@@ -76,8 +76,6 @@ typedef struct
     uint8_t arrive_flag;
 } chassis_odometry_t;
 
-extern void global_position_init(void);
-extern void position_task_cycle(void);
 
 extern void position_set_position(fp32 x_m, fp32 y_m);
 extern void position_set_position_yaw(fp32 x_m, fp32 y_m, fp32 yaw_rad);

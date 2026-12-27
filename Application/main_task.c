@@ -103,7 +103,10 @@ void main_task(void *argument)
     while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){ osDelay(20);}
     bsp_led_toggle(CORE_ONE);
     can_chassis_init();
+    //Chassis_Go_Pos(0.0, 0.8, QIANMIAN, 200);
+    //Chassis_Go_Pos(0.0, 0.0, QIANMIAN, 200);
     Update_OPS(2.270, 0.132, 0.0);osDelay(200);
+    
     //RadarPathStatus_t go_ret = Chassis_GoTo_Pos(4U, 14U, QIANMIAN, 200U); // 启停区1(格4) -> 原料区(格14)
     Chassis_GoTo_Pos(4U, 2U, YOUBIAN, 200U);
     Chassis_GoTo_Pos(2U, 14U, QIANMIAN, 200U);

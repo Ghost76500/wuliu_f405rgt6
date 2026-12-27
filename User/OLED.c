@@ -5,11 +5,9 @@
   * 程序版权归江协科技所有，任何人或组织不得将其据为己有
   * 
   * 程序名称：				0.96寸OLED显示屏驱动程序（4针脚I2C接口）
-  * 程序创建时间：			2025.11.12
-  * 当前程序版本：			v1.3(hal库版本)
-  * 当前版本发布时间：		2025.11.12
-  * 增加了新功能：			字模库增加了16x64点阵字模，可显示更大字符。
-  *                        增加图模库：手写数字0~3及加号图模
+  * 程序创建时间：			2023.10.24
+  * 当前程序版本：			V1.2
+  * 当前版本发布时间：		2024.4.24
   * 
   * 江协科技官方网站：		jiangxiekeji.com
   * 江协科技官方淘宝店：	jiangxiekeji.taobao.com
@@ -91,41 +89,6 @@ uint8_t OLED_DisplayBuf[8][128];
 /*引脚配置*********************/
 
 /**
-  * 函    数：OLED写SCL高低电平
-  * 参    数：要写入SCL的电平值，范围：0/1
-  * 返 回 值：无
-  * 说    明：当上层函数需要写SCL时，此函数会被调用
-  *           用户需要根据参数传入的值，将SCL置为高电平或者低电平
-  *           当参数传入0时，置SCL为低电平，当参数传入1时，置SCL为高电平
-  */
-void OLED_W_SCL(uint8_t BitValue)
-{
-	/*根据BitValue的值，将SCL置高电平或者低电平*/
-	HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (BitValue) ? GPIO_PIN_SET : GPIO_PIN_RESET);
-
-	
-	/*如果单片机速度过快，可在此添加适量延时，以避免超出I2C通信的最大速度*/
-	//...
-}
-
-/**
-  * 函    数：OLED写SDA高低电平
-  * 参    数：要写入SDA的电平值，范围：0/1
-  * 返 回 值：无
-  * 说    明：当上层函数需要写SDA时，此函数会被调用
-  *           用户需要根据参数传入的值，将SDA置为高电平或者低电平
-  *           当参数传入0时，置SDA为低电平，当参数传入1时，置SDA为高电平
-  */
-void OLED_W_SDA(uint8_t BitValue)
-{
-	/*根据BitValue的值，将SDA置高电平或者低电平*/
-	HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, (BitValue) ? GPIO_PIN_SET : GPIO_PIN_RESET);
-
-	/*如果单片机速度过快，可在此添加适量延时，以避免超出I2C通信的最大速度*/
-	//...
-}
-
-/**
   * 函    数：OLED引脚初始化
   * 参    数：无
   * 返 回 值：无
@@ -141,49 +104,6 @@ void OLED_GPIO_Init(void)
 	{
 		for (j = 0; j < 1000; j ++);
 	}
-	
-	/*将SCL和SDA引脚初始化为开漏模式*/
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-  GPIO_InitStruct.Pin = GPIO_PIN_6 | GPIO_PIN_7;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-	
-	/*释放SCL和SDA*/
-	OLED_W_SCL(1);
-	OLED_W_SDA(1);
-}
-
-/*********************引脚配置*/
-
-
-/*通信协议*********************/
-
-/**
-  * 函    数：I2C起始
-  * 参    数：无
-  * 返 回 值：无
-  */
-void OLED_I2C_Start(void)
-{
-	OLED_W_SDA(1);		//释放SDA，确保SDA为高电平
-	OLED_W_SCL(1);		//释放SCL，确保SCL为高电平
-	OLED_W_SDA(0);		//在SCL高电平期间，拉低SDA，产生起始信号
-	OLED_W_SCL(0);		//起始后把SCL也拉低，即为了占用总线，也为了方便总线时序的拼接
-}
-
-/**
-  * 函    数：I2C终止
-  * 参    数：无
-  * 返 回 值：无
-  */
-void OLED_I2C_Stop(void)
-{
-	OLED_W_SDA(0);		//拉低SDA，确保SDA为低电平
-	OLED_W_SCL(1);		//释放SCL，使SCL呈现高电平
-	OLED_W_SDA(1);		//在SCL高电平期间，释放SDA，产生终止信号
 }
 
 /**
@@ -193,20 +113,7 @@ void OLED_I2C_Stop(void)
   */
 void OLED_I2C_SendByte(uint8_t Byte)
 {
-	uint8_t i;
-
-	/*循环8次，主机依次发送数据的每一位*/
-	for (i = 0; i < 8; i++)
-	{
-		/*使用掩码的方式取出Byte的指定一位数据并写入到SDA线*/
-		/*两个!的作用是，让所有非零的值变为1*/
-		OLED_W_SDA(!!(Byte & (0x80 >> i)));
-		OLED_W_SCL(1);	//释放SCL，从机在SCL高电平期间读取SDA
-		OLED_W_SCL(0);	//拉低SCL，主机开始发送下一位数据
-	}
-	
-	OLED_W_SCL(1);		//额外的一个时钟，不处理应答信号
-	OLED_W_SCL(0);
+	HAL_I2C_Mem_Write(&hi2c1, 0x78, 0x40, I2C_MEMADD_SIZE_8BIT, &Byte, 1, 0x100);
 }
 
 /**
@@ -216,11 +123,7 @@ void OLED_I2C_SendByte(uint8_t Byte)
   */
 void OLED_WriteCommand(uint8_t Command)
 {
-	OLED_I2C_Start();				//I2C起始
-	OLED_I2C_SendByte(0x78);		//发送OLED的I2C从机地址
-	OLED_I2C_SendByte(0x00);		//控制字节，给0x00，表示即将写命令
-	OLED_I2C_SendByte(Command);		//写入指定的命令
-	OLED_I2C_Stop();				//I2C终止
+	HAL_I2C_Mem_Write(&hi2c1, 0x78, 0x00, I2C_MEMADD_SIZE_8BIT, &Command, 1, HAL_MAX_DELAY);
 }
 
 /**
@@ -231,17 +134,7 @@ void OLED_WriteCommand(uint8_t Command)
   */
 void OLED_WriteData(uint8_t *Data, uint8_t Count)
 {
-	uint8_t i;
-	
-	OLED_I2C_Start();				//I2C起始
-	OLED_I2C_SendByte(0x78);		//发送OLED的I2C从机地址
-	OLED_I2C_SendByte(0x40);		//控制字节，给0x40，表示即将写数据
-	/*循环Count次，进行连续的数据写入*/
-	for (i = 0; i < Count; i ++)
-	{
-		OLED_I2C_SendByte(Data[i]);	//依次发送Data的每一个数据
-	}
-	OLED_I2C_Stop();				//I2C终止
+	HAL_I2C_Mem_Write(&hi2c1, 0x78, 0x40, I2C_MEMADD_SIZE_8BIT, Data, Count, 0xFFFF);
 }
 
 /*********************通信协议*/
@@ -258,46 +151,9 @@ void OLED_WriteData(uint8_t *Data, uint8_t Count)
 void OLED_Init(void)
 {
 	OLED_GPIO_Init();			//先调用底层的端口初始化
-	
-	/*写入一系列的命令，对OLED进行初始化配置*/
-	OLED_WriteCommand(0xAE);	//设置显示开启/关闭，0xAE关闭，0xAF开启
-	
-	OLED_WriteCommand(0xD5);	//设置显示时钟分频比/振荡器频率
-	OLED_WriteCommand(0x80);	//0x00~0xFF
-	
-	OLED_WriteCommand(0xA8);	//设置多路复用率
-	OLED_WriteCommand(0x3F);	//0x0E~0x3F
-	
-	OLED_WriteCommand(0xD3);	//设置显示偏移
-	OLED_WriteCommand(0x00);	//0x00~0x7F
-	
-	OLED_WriteCommand(0x40);	//设置显示开始行，0x40~0x7F
-	
-	OLED_WriteCommand(0xA1);	//设置左右方向，0xA1正常，0xA0左右反置
-	
-	OLED_WriteCommand(0xC8);	//设置上下方向，0xC8正常，0xC0上下反置
-
-	OLED_WriteCommand(0xDA);	//设置COM引脚硬件配置
-	OLED_WriteCommand(0x12);
-	
-	OLED_WriteCommand(0x81);	//设置对比度
-	OLED_WriteCommand(0xCF);	//0x00~0xFF
-
-	OLED_WriteCommand(0xD9);	//设置预充电周期
-	OLED_WriteCommand(0xF1);
-
-	OLED_WriteCommand(0xDB);	//设置VCOMH取消选择级别
-	OLED_WriteCommand(0x30);
-
-	OLED_WriteCommand(0xA4);	//设置整个显示打开/关闭
-
-	OLED_WriteCommand(0xA6);	//设置正常/反色显示，0xA6正常，0xA7反色
-
-	OLED_WriteCommand(0x8D);	//设置充电泵
-	OLED_WriteCommand(0x14);
-
-	OLED_WriteCommand(0xAF);	//开启显示
-	
+	uint8_t CMD[] = {0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, OLED_FLIP_VERTICAL ? 0xA0 : 0xA1, OLED_FLIP_VERTICAL ? 0xC0 : 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1,
+					 0xDB, 0x30, 0xA4, 0xA6, 0x8D, 0x14, 0xAF, 0x20, 0x00}; // 命令数组，调用dma一次性全发出去
+	HAL_I2C_Mem_Write_DMA(&hi2c1, 0x78, 0x00, I2C_MEMADD_SIZE_8BIT, CMD, sizeof(CMD)); // 命令数组，调用dma一次性全发出去
 	OLED_Clear();				//清空显存数组
 	OLED_Update();				//更新显示，清屏，防止初始化后未显示内容时花屏
 }
@@ -315,7 +171,7 @@ void OLED_SetCursor(uint8_t Page, uint8_t X)
 	/*因为1.3寸的OLED驱动芯片（SH1106）有132列*/
 	/*屏幕的起始列接在了第2列，而不是第0列*/
 	/*所以需要将X加2，才能正常显示*/
-	X += 2;
+	//X += 2;
 	
 	/*通过指令设置页地址和列地址*/
 	OLED_WriteCommand(0xB0 | Page);					//设置页位置
@@ -416,15 +272,9 @@ uint8_t OLED_IsInAngle(int16_t X, int16_t Y, int16_t StartAngle, int16_t EndAngl
   */
 void OLED_Update(void)
 {
-	uint8_t j;
-	/*遍历每一页*/
-	for (j = 0; j < 8; j ++)
-	{
-		/*设置光标位置为每一页的第一列*/
-		OLED_SetCursor(j, 0);
-		/*连续写入128个数据，将显存数组的数据写入到OLED硬件*/
-		OLED_WriteData(OLED_DisplayBuf[j], 128);
-	}
+	OLED_SetCursor(0, 0);
+	HAL_I2C_Mem_Write_DMA(&hi2c1, 0x78, 0x40, I2C_MEMADD_SIZE_8BIT, OLED_DisplayBuf[0], 1024);
+	while (hi2c1.State != HAL_I2C_STATE_READY);
 }
 
 /**
@@ -577,22 +427,6 @@ void OLED_ShowChar(int16_t X, int16_t Y, char Char, uint8_t FontSize)
 	{
 		/*将ASCII字模库OLED_F6x8的指定数据以6*8的图像格式显示*/
 		OLED_ShowImage(X, Y, 6, 8, OLED_F6x8[Char - ' ']);
-	}
-	else if (FontSize == OLED_16X64) // 字体为宽16像素，高64像素（大字体）
-	{
-		/* 将用户在 OLED_Data.c 中提供的 OLED_F16x64 字模显示。每字符占用 128 字节（16 * 8）。
-		   数组索引映射为：OLED_F16x64[Char - ' ']（对应从空格开始的可打印 ASCII）。
-		*/
-		if (Char >= ' ' && Char <= '~')
-		{
-			OLED_ShowImage(X, Y, 16, 64, OLED_F16x64[Char - ' ']);
-		}
-		else
-		{
-			/* 非可打印字符使用空白占位 */
-			static const uint8_t blank16x64[128] = {0};
-			OLED_ShowImage(X, Y, 16, 64, blank16x64);
-		}
 	}
 }
 
