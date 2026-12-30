@@ -95,6 +95,7 @@ void main_task(void *argument)
      * - confidence_percent: 置信度 (0~100)
      * - point_count      : 聚类点数
      */
+    osDelay(10);
     }
     /* 2. 设置拐角旋转策略（默认就是 RADAR_TURN_AFTER_FIRST_SEGMENT） */
     RadarPath_SetTurnMode(RADAR_TURN_FRONT_BACK);
@@ -103,18 +104,27 @@ void main_task(void *argument)
     while (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_SET){ osDelay(20);}
     bsp_led_toggle(CORE_ONE);
     can_chassis_init();
-    //Chassis_Go_Pos(0.0, 0.8, QIANMIAN, 200);
-    //Chassis_Go_Pos(0.0, 0.0, QIANMIAN, 200);
-    Update_OPS(2.270, 0.132, 0.0);osDelay(200);
+    /*
+    Update_OPS(0.0, 0.0, 0.0);osDelay(200);
+    Chassis_Go_Pos(0.0, 1.5, QIANMIAN, 200);
+    Chassis_Go_Pos(0.0, 0.0, QIANMIAN, 200);
+    Chassis_Go_Pos(0.0, 1.2, QIANMIAN, 200);
+    Chassis_Go_Pos(0.0, 0.0, QIANMIAN, 200);
+    //Chassis_Go_Pos(-1.0, 0.0, QIANMIAN, 200);
+    //Chassis_Go_Pos(0.0, 0.0, QIANMIAN, 200);*/
+    
+    Update_OPS(2.230, 0.132, 0.0);osDelay(200);
     
     //RadarPathStatus_t go_ret = Chassis_GoTo_Pos(4U, 14U, QIANMIAN, 200U); // 启停区1(格4) -> 原料区(格14)
     Chassis_GoTo_Pos(4U, 2U, YOUBIAN, 200U);
     Chassis_GoTo_Pos(2U, 14U, QIANMIAN, 200U);
     Chassis_GoTo_Pos(14U, 10U, HOUMIAN, 200U);
     Chassis_GoTo_Pos(10U, 22U, ZUOBIAN, 200U);
-    Chassis_GoTo_Pos(22U, 14U, QIANMIAN, 200U);
-    Chassis_GoTo_Pos(14U, 4U, QIANMIAN, 200U);
-    Chassis_Go_Pos(2.270, 0.132, QIANMIAN, 200);
+    Chassis_GoTo_Pos(22U, 14U, QIANMIAN, 200U); // 第一圈完成回到原料区
+    Chassis_GoTo_Pos(14U, 10U, QIANMIAN, 200U);
+    Chassis_GoTo_Pos(10U, 22U, ZUOBIAN, 200U);
+    Chassis_GoTo_Pos(22U, 4U, QIANMIAN, 200U);
+    Chassis_Go_Pos(2.230, 0.132, QIANMIAN, 200);
 
     can_chassis_ready_mode();
     while (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_9) == GPIO_PIN_SET) // 等待按下开始按键

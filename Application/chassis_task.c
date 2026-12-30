@@ -268,7 +268,6 @@ static void chassis_feedback_update(chassis_move_t *chassis_move_update) // 1
   {
     // 发送读取实时转速指令，并使用CAN回传的电机速度反馈
     X_V2_Read_Sys_Params((uint8_t)(i + 1U), S_VEL);
-    osDelay(1); // 让CAN给can电机的接收留时间
     // 更新电机速度，加速度是速度的PID微分
     chassis_move_update->motor_chassis[i].accel = chassis_move_update->motor_speed_pid[i].Dbuf[0] * CHASSIS_CONTROL_FREQUENCE;
     chassis_move_update->motor_chassis[i].speed = can_y42_motor_measure[i].speed_rpm * RPM_TO_SPEED_MS;

@@ -43,6 +43,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 file(GLOB_RECURSE USER_SOURCES "User/*.c")
+list(FILTER USER_SOURCES EXCLUDE REGEX "User/OLED(_Data)?\\.c$")
 file(GLOB_RECURSE APP_SOURCES "Application/*.c")
 file(GLOB_RECURSE BSP_SOURCES "Bsp/*.c")
 file(GLOB_RECURSE RADAR_SOURCES "Radar/*.c")
@@ -64,6 +65,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    User/OLED_UI
+    User/OLED_UI/OLED_UI
+    User/OLED_UI/Driver/Hardware_Driver
+    User/OLED_UI/Driver/Software_Driver
     User
     Application
     Bsp

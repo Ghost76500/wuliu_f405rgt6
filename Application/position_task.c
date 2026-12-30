@@ -207,6 +207,7 @@ const chassis_odometry_t *get_position_data(void)
 void Chassis_Go_Pos(fp32 x_m, fp32 y_m, fp32 yaw_rad, uint16_t delay)
 {
     position_enable(0);
+    osDelay(2); // Give the system a short delay to ensure the position enable takes effect
     position_set_position_yaw(x_m, y_m, yaw_rad);
 
     while (position_is_arrived() == 0)

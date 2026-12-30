@@ -3,7 +3,8 @@
 #include "chassis_task.h"
 #include "position_task.h"
 #include "gm65.h"
-#include "OLED.h"
+#include "OLED_UI.h"
+#include "OLED_UI_MenuData.h"
 #include "visual_identity.h"
 #include <stdio.h>
 
@@ -31,7 +32,7 @@ static char msg[64];
 static void chassis_data_send(UART_HandleTypeDef *huart); // 发送底盘数据到上位机的函数声明，传入UART句柄
 static void output_boot_animation(void);
 static void output_draw_xp_boot_frame(uint8_t frame);
-static void output_draw_status_page(void);
+void output_draw_status_page(void);
 static void output_draw_task_code_line(void);
 static void oled_draw_windows_logo(int16_t center_x, int16_t top_y, uint8_t width, uint8_t height);
 static void oled_draw_xp_progress_bar(uint8_t frame);
@@ -39,15 +40,25 @@ static void oled_fill_slanted_box(int16_t x, int16_t y, uint8_t width, uint8_t h
 
 void output_task(void *argument)
 {
+    uint32_t last_tick;
+
     osDelay(150);
     output_boot_animation();
+    OLED_UI_Init(&MainMenuPage);
+    last_tick = osKernelGetTickCount();
 
     for (;;)
     {
-        chassis_data_send(&huart2); // 传入UART2句柄，发送底盘数据到上位机
+        uint32_t now = osKernelGetTickCount();
+        if ((now - last_tick) >= 20U)
+        {
+            last_tick = now;
+            OLED_UI_InterruptHandler();
+            chassis_data_send(&huart2); // 传入UART2句柄，发送底盘数据到上位机
+        }
 
-        output_draw_status_page();
-        osDelay(20);
+        OLED_UI_MainLoop();
+        osDelay(1);
     }
 }
 
@@ -55,18 +66,18 @@ static void output_boot_animation(void)
 {
     uint8_t frame;
 
-    for (frame = 0U; frame < 40U; frame++)
+    for (frame = 0U; frame < 25U; frame++)
     {
         output_draw_xp_boot_frame(frame);
         OLED_Update();
-        osDelay(85);
+        osDelay(80);
     }
 
     output_draw_xp_boot_frame(12U);
     OLED_Update();
 }
 
-static void output_draw_status_page(void)
+void output_draw_status_page(void)
 {
     static char odom_text[] = "ODOM";
     static char mode_text[] = "M:";
@@ -86,51 +97,46 @@ static void output_draw_status_page(void)
     const chassis_odometry_t *odom = get_position_data();
     const chassis_move_t *chassis = get_chassis_move_data();
 
-    OLED_Clear();
-
     if (odom == NULL || chassis == NULL)
     {
-        OLED_ShowString(18, 28, wait_text, OLED_6X8);
-        OLED_Update();
+        OLED_ShowString(18, 28, wait_text, OLED_6X8_HALF);
         return;
     }
 
-    OLED_ShowString(0, 0, odom_text, OLED_6X8);
-    OLED_ShowString(36, 0, mode_text, OLED_6X8);
-    OLED_ShowNum(48, 0, (uint32_t)odom->mode, 1, OLED_6X8);
-    OLED_ShowString(66, 0, arrive_text, OLED_6X8);
-    OLED_ShowNum(78, 0, (uint32_t)odom->arrive_flag, 1, OLED_6X8);
+    OLED_ShowString(0, 0, odom_text, OLED_6X8_HALF);
+    OLED_ShowString(36, 0, mode_text, OLED_6X8_HALF);
+    OLED_ShowNum(48, 0, (uint32_t)odom->mode, 1, OLED_6X8_HALF);
+    OLED_ShowString(66, 0, arrive_text, OLED_6X8_HALF);
+    OLED_ShowNum(78, 0, (uint32_t)odom->arrive_flag, 1, OLED_6X8_HALF);
 
-    OLED_ShowString(0, 8, x_text, OLED_6X8);
-    OLED_ShowFloatNum(12, 8, odom->position_x, 2, 3, OLED_6X8);
-    OLED_ShowString(64, 8, y_text, OLED_6X8);
-    OLED_ShowFloatNum(76, 8, odom->position_y, 2, 3, OLED_6X8);
+    OLED_ShowString(0, 8, x_text, OLED_6X8_HALF);
+    OLED_ShowFloatNum(12, 8, odom->position_x, 2, 3, OLED_6X8_HALF);
+    OLED_ShowString(64, 8, y_text, OLED_6X8_HALF);
+    OLED_ShowFloatNum(76, 8, odom->position_y, 2, 3, OLED_6X8_HALF);
 
-    OLED_ShowString(0, 16, yaw_text, OLED_6X8);
-    OLED_ShowFloatNum(24, 16, odom->yaw, 2, 3, OLED_6X8);
-    OLED_ShowString(72, 16, rad_text, OLED_6X8);
+    OLED_ShowString(0, 16, yaw_text, OLED_6X8_HALF);
+    OLED_ShowFloatNum(24, 16, odom->yaw, 2, 3, OLED_6X8_HALF);
+    OLED_ShowString(72, 16, rad_text, OLED_6X8_HALF);
 
-    OLED_ShowString(0, 24, visual_x_text, OLED_6X8);
-    OLED_ShowSignedNum(18, 24, g_maxicam_info.x_pos, 4, OLED_6X8);
-    OLED_ShowString(64, 24, visual_y_text, OLED_6X8);
-    OLED_ShowSignedNum(82, 24, g_maxicam_info.y_pos, 4, OLED_6X8);
+    OLED_ShowString(0, 24, visual_x_text, OLED_6X8_HALF);
+    OLED_ShowSignedNum(18, 24, g_maxicam_info.x_pos, 4, OLED_6X8_HALF);
+    OLED_ShowString(64, 24, visual_y_text, OLED_6X8_HALF);
+    OLED_ShowSignedNum(82, 24, g_maxicam_info.y_pos, 4, OLED_6X8_HALF);
 
-    OLED_ShowString(0, 32, wz_text, OLED_6X8);
-    OLED_ShowFloatNum(18, 32, chassis->wz, 1, 3, OLED_6X8);
-    OLED_ShowString(60, 32, rad_per_s_text, OLED_6X8);
+    OLED_ShowString(0, 32, wz_text, OLED_6X8_HALF);
+    OLED_ShowFloatNum(18, 32, chassis->wz, 1, 3, OLED_6X8_HALF);
+    OLED_ShowString(60, 32, rad_per_s_text, OLED_6X8_HALF);
 
     output_draw_task_code_line();
 
-    OLED_ShowString(0, 48, error_x_text, OLED_6X8);
-    OLED_ShowSignedNum(18, 48, g_maxicam_info.error_x, 4, OLED_6X8);
-    OLED_ShowString(64, 48, error_y_text, OLED_6X8);
-    OLED_ShowSignedNum(82, 48, g_maxicam_info.error_y, 4, OLED_6X8);
+    OLED_ShowString(0, 48, error_x_text, OLED_6X8_HALF);
+    OLED_ShowSignedNum(18, 48, g_maxicam_info.error_x, 4, OLED_6X8_HALF);
+    OLED_ShowString(64, 48, error_y_text, OLED_6X8_HALF);
+    OLED_ShowSignedNum(82, 48, g_maxicam_info.error_y, 4, OLED_6X8_HALF);
 
-    OLED_ShowString(0, 56, target_yaw_text, OLED_6X8);
-    OLED_ShowFloatNum(30, 56, odom->yaw_set, 2, 3, OLED_6X8);
-    OLED_ShowString(78, 56, rad_text, OLED_6X8);
-
-    OLED_Update();
+    OLED_ShowString(0, 56, target_yaw_text, OLED_6X8_HALF);
+    OLED_ShowFloatNum(30, 56, odom->yaw_set, 2, 3, OLED_6X8_HALF);
+    OLED_ShowString(78, 56, rad_text, OLED_6X8_HALF);
 }
 
 static void output_draw_task_code_line(void)
@@ -160,8 +166,8 @@ static void output_draw_task_code_line(void)
     }
     task_code[15] = '\0';
 
-    OLED_ShowString(0, 40, task_text, OLED_6X8);
-    OLED_ShowString(36, 40, task_code, OLED_6X8);
+    OLED_ShowString(0, 40, task_text, OLED_6X8_HALF);
+    OLED_ShowString(36, 40, task_code, OLED_6X8_HALF);
 }
 
 static void output_draw_xp_boot_frame(uint8_t frame)
@@ -174,12 +180,12 @@ static void output_draw_xp_boot_frame(uint8_t frame)
 
     OLED_Clear();
     oled_draw_windows_logo(BOOT_LOGO_CENTER_X, BOOT_LOGO_TOP_Y, BOOT_LOGO_WIDTH, BOOT_LOGO_HEIGHT);
-    OLED_ShowString(BOOT_MICROSOFT_X, BOOT_MICROSOFT_Y, microsoft_text, OLED_6X8);
-    OLED_ShowString(BOOT_WINDOWS_X, BOOT_WINDOWS_Y, windows_text, OLED_8X16);
-    OLED_ShowString(BOOT_XP_X, BOOT_XP_Y, xp_text, OLED_6X8);
+    OLED_ShowString(BOOT_MICROSOFT_X, BOOT_MICROSOFT_Y, microsoft_text, OLED_6X8_HALF);
+    OLED_ShowString(BOOT_WINDOWS_X, BOOT_WINDOWS_Y, windows_text, OLED_8X16_HALF);
+    OLED_ShowString(BOOT_XP_X, BOOT_XP_Y, xp_text, OLED_6X8_HALF);
     oled_draw_xp_progress_bar(frame);
-    OLED_ShowString(BOOT_COPYRIGHT_X, BOOT_COPYRIGHT_Y, copyright_text, OLED_6X8);
-    OLED_ShowString(BOOT_BRAND_X, BOOT_BRAND_Y, brand_text, OLED_6X8);
+    OLED_ShowString(BOOT_COPYRIGHT_X, BOOT_COPYRIGHT_Y, copyright_text, OLED_6X8_HALF);
+    OLED_ShowString(BOOT_BRAND_X, BOOT_BRAND_Y, brand_text, OLED_6X8_HALF);
 }
 
 static void oled_draw_windows_logo(int16_t center_x, int16_t top_y, uint8_t width, uint8_t height)
